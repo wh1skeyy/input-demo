@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScanVision - Product Recognition Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 30px;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            color: #666;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .tab:hover:not(.active) {
+            background: #e9ecef;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .upload-area {
+            border: 3px dashed #ddd;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            border-color: #4facfe;
+            background: #f8f9ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #4facfe;
+            background: #f0f8ff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            color: #ddd;
+            margin-bottom: 20px;
+        }
+
+        .upload-text {
+            font-size: 1.2rem;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .upload-subtext {
+            color: #999;
+            font-size: 0.9rem;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .preview-area {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .preview-image {
+            max-width: 300px;
+            max-height: 300px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .process-btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 20px 0;
+        }
+
+        .process-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(79, 172, 254, 0.3);
+        }
+
+        .process-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4facfe;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .product-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            border-left: 4px solid #4facfe;
+        }
+
+        .product-field {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .product-field:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        .field-label {
+            font-weight: 600;
+            color: #333;
+            min-width: 120px;
+        }
+
+        .field-value {
+            flex: 1;
+            text-align: right;
+            color: #666;
+        }
+
+        .field-input {
+            border: 1px solid #ddd;
+            padding: 5px 10px;
+            border-radius: 5px;
+            width: 200px;
+            text-align: right;
+        }
+
+        .field-input:focus {
+            outline: none;
+            border-color: #4facfe;
+        }
+
+        .confirm-btn {
+            background: linear-gradient(135deg, #56ab2f 0%, #a8e6cf 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 20px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .confirm-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(86, 171, 47, 0.3);
+        }
+
+        .workflow-steps {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .workflow-steps h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+
+        .step {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .step-number {
+            background: #4facfe;
+            color: white;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-right: 15px;
+        }
+
+        .step-text {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .demo-note {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            color: #856404;
+        }
+
+        .demo-note strong {
+            color: #533f03;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+            
+            .main-content {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .tabs {
+                flex-direction: column;
+            }
+            
+            .product-field {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .field-value {
+                text-align: left;
+                margin-top: 5px;
+            }
+            
+            .field-input {
+                width: 100%;
+                text-align: left;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 ScanVision</h1>
+            <p>AI-Powered Product Recognition & Data Extraction</p>
+        </div>
+
+        <div class="main-content">
+            <div class="demo-note">
+                <strong>Demo Note:</strong> This is a simulation of the n8n workflow. Upload images to see how the AI processes barcodes, product images, and receipts to extract product information.
+            </div>
+
+            <div style="background:#eef7ff;border:1px solid #cfe8ff;border-radius:10px;padding:16px;margin:16px 0;">
+                <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+                    <label style="font-weight:600;color:#333;">n8n Base URL</label>
+                    <input id="n8nBaseUrl" type="text" value="https://scanvision.ddns.net" 
+                           style="flex:1;min-width:260px;border:1px solid #ddd;border-radius:6px;padding:8px 10px;" />
+                    <label style="display:flex;align-items:center;gap:6px;color:#333;">
+                        <input id="useTestMode" type="checkbox" />
+                        Use test webhook (-test)
+                    </label>
+                    <button class="process-btn" style="padding:10px 18px;border-radius:10px;" onclick="saveSettings()">Save</button>
+                </div>
+                <div style="margin-top:8px;color:#555;font-size:0.9rem;">
+                    Example full URL used: <code id="exampleUrl">https://scanvision.ddns.net/webhook/send-barcode</code>
+                </div>
+            </div>
+
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('barcode')"> Barcode Scanner</button>
+                <button class="tab" onclick="switchTab('product')"> Product Image</button>
+                <button class="tab" onclick="switchTab('receipt')"> Receipt Scanner</button>
+            </div>
+
+            <!-- Barcode Tab -->
+            <div id="barcode" class="tab-content active">
+                <div class="workflow-steps">
+                    <h3>Barcode Processing Workflow</h3>
+                    <div class="step">
+                        <div class="step-number">1</div>
+                        <div class="step-text">Upload barcode image to AWS S3</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">2</div>
+                        <div class="step-text">Analyze image with GPT-4o-mini to extract barcode text</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">3</div>
+                        <div class="step-text">Check if barcode exists in database</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">4</div>
+                        <div class="step-text">If not found: Google search → AI extraction → Return product data</div>
+                    </div>
+                </div>
+
+                <div class="upload-area" onclick="document.getElementById('barcodeFile').click()">
+                    <div class="upload-icon">📷</div>
+                    <div class="upload-text">Click to upload barcode image</div>
+                    <div class="upload-subtext">Supports JPG, PNG, GIF formats</div>
+                </div>
+                <input type="file" id="barcodeFile" class="file-input" accept="image/*" onchange="handleFileUpload('barcode', this)">
+                
+                <div class="preview-area" id="barcodePreview"></div>
+                <button class="process-btn" onclick="processBarcode()" id="barcodeProcessBtn" disabled>Process Barcode</button>
+                
+                <div class="loading" id="barcodeLoading">
+                    <div class="spinner"></div>
+                    <div>Processing barcode with AI...</div>
+                </div>
+
+                <div class="results" id="barcodeResults"></div>
+            </div>
+
+            <!-- Product Tab -->
+            <div id="product" class="tab-content">
+                <div class="workflow-steps">
+                    <h3>Product Image Processing Workflow</h3>
+                    <div class="step">
+                        <div class="step-number">1</div>
+                        <div class="step-text">Upload product image to AWS S3</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">2</div>
+                        <div class="step-text">AI Agent analyzes image and searches database</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">3</div>
+                        <div class="step-text">If not found: Google Lens search → AI extraction</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">4</div>
+                        <div class="step-text">Return extracted product information</div>
+                    </div>
+                </div>
+
+                <div class="upload-area" onclick="document.getElementById('productFile').click()">
+                    <div class="upload-icon">📦</div>
+                    <div class="upload-text">Click to upload product image</div>
+                    <div class="upload-subtext">AI will identify the product and extract details</div>
+                </div>
+                <input type="file" id="productFile" class="file-input" accept="image/*" onchange="handleFileUpload('product', this)">
+                
+                <div class="preview-area" id="productPreview"></div>
+                <button class="process-btn" onclick="processProduct()" id="productProcessBtn" disabled>Process Product</button>
+                
+                <div class="loading" id="productLoading">
+                    <div class="spinner"></div>
+                    <div>Analyzing product with AI Agent...</div>
+                </div>
+
+                <div class="results" id="productResults"></div>
+            </div>
+
+            <!-- Receipt Tab -->
+            <div id="receipt" class="tab-content">
+                <div class="workflow-steps">
+                    <h3>Receipt Processing Workflow</h3>
+                    <div class="step">
+                        <div class="step-number">1</div>
+                        <div class="step-text">Upload receipt image to AWS S3</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">2</div>
+                        <div class="step-text">GPT-4o-mini analyzes receipt and extracts ALL products</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">3</div>
+                        <div class="step-text">For each product: Check database → Google search if needed</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">4</div>
+                        <div class="step-text">Return array of product information</div>
+                    </div>
+                </div>
+
+                <div class="upload-area" onclick="document.getElementById('receiptFile').click()">
+                    <div class="upload-icon">🧾</div>
+                    <div class="upload-text">Click to upload receipt image</div>
+                    <div class="upload-subtext">AI will extract all products from the receipt</div>
+                </div>
+                <input type="file" id="receiptFile" class="file-input" accept="image/*" onchange="handleFileUpload('receipt', this)">
+                
+                <div class="preview-area" id="receiptPreview"></div>
+                <button class="process-btn" onclick="processReceipt()" id="receiptProcessBtn" disabled>Process Receipt</button>
+                
+                <div class="loading" id="receiptLoading">
+                    <div class="spinner"></div>
+                    <div>Extracting products from receipt...</div>
+                </div>
+
+                <div class="results" id="receiptResults"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentFiles = {
+            barcode: null,
+            product: null,
+            receipt: null
+        };
+
+        let settings = {
+            baseUrl: 'https://scanvision.ddns.net',
+            useTest: false
+        };
+
+        function saveSettings() {
+            const baseInput = document.getElementById('n8nBaseUrl');
+            const useTest = document.getElementById('useTestMode');
+            settings.baseUrl = (baseInput.value || '').replace(/\/$/, '');
+            settings.useTest = !!useTest.checked;
+            document.getElementById('exampleUrl').textContent = getWebhookUrl('send-barcode');
+        }
+
+        function getWebhookUrl(path) {
+            return `${settings.baseUrl}/webhook/${path}`;
+        }
+
+        async function callWebhook(path, file, fieldName) {
+            const url = getWebhookUrl(path);
+            const form = new FormData();
+            if (file) {
+                // Send image as "data" field as required by the webhook
+                form.append('data', file, file.name);
+            }
+            try {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    body: form
+                });
+                const text = await res.text();
+                // Try JSON first, fallback to parse common text payloads
+                try {
+                    return JSON.parse(text);
+                } catch (e) {
+                    return text;
+                }
+            } catch (err) {
+                console.error('Webhook call failed', err);
+                throw err;
+            }
+        }
+
+        function normalizeToProducts(payload) {
+            // n8n may return: array of items, or an object with message.content, or rows
+            const items = Array.isArray(payload) ? payload : [payload];
+            const products = [];
+            for (const it of items) {
+                const json = it?.json ?? it; // n8n execution data wraps in { json, binary }
+                if (!json) continue;
+
+                // Case 1: AI Output Mapping style: json.message.content with VN keys
+                const content = json.message?.content;
+                if (content && (content['Mã Vạch'] !== undefined || content['Tên'] !== undefined)) {
+                    products.push({
+                        barcode: content['Mã Vạch'] || '',
+                        name: content['Tên'] || '',
+                        unit: content['Đơn Vị'] || '',
+                        brand: content['Thương Hiệu'] || '',
+                        quantity: Number(content['Số Lượng'] ?? 1) || 1
+                    });
+                    continue;
+                }
+
+                // Case 2: Keys literally like "message.content['Mã Vạch']"
+                const literal = {
+                    barcode: json["message.content['Mã Vạch']"],
+                    name: json["message.content['Tên']"],
+                    unit: json["message.content['Đơn Vị']"],
+                    brand: json["message.content['Thương Hiệu']"],
+                    quantity: json["message.content['Số Lượng']"]
+                };
+                if (literal.barcode || literal.name || literal.unit || literal.brand) {
+                    products.push({
+                        barcode: literal.barcode || '',
+                        name: literal.name || '',
+                        unit: literal.unit || '',
+                        brand: literal.brand || '',
+                        quantity: Number(literal.quantity ?? 1) || 1
+                    });
+                    continue;
+                }
+
+                // Case 3: Database row result (e.g., fields Barcode, Name, UnitCount, Brand)
+                if (json.Barcode || json.Name || json.UnitCount || json.Brand) {
+                    products.push({
+                        barcode: json.Barcode || '',
+                        name: json.Name || '',
+                        unit: json.UnitCount || '',
+                        brand: json.Brand || '',
+                        quantity: 1
+                    });
+                    continue;
+                }
+
+                // Case 4: New format with message.content containing Barcode, UnitCount, Brand, Description
+                if (content && (content.Barcode || content.UnitCount || content.Brand || content.Description)) {
+                    products.push({
+                        barcode: content.Barcode || '',
+                        name: content.Description || content.Barcode || '',
+                        unit: content.UnitCount || '',
+                        brand: content.Brand || '',
+                        quantity: 1
+                    });
+                    continue;
+                }
+            }
+            return products;
+        }
+
+        function switchTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab content
+            document.getElementById(tabName).classList.add('active');
+            
+            // Add active class to clicked tab
+            event.target.classList.add('active');
+        }
+
+        function handleFileUpload(type, input) {
+            const file = input.files[0];
+            if (file) {
+                currentFiles[type] = file;
+                
+                // Show preview
+                const preview = document.getElementById(type + 'Preview');
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.innerHTML = `
+                        <img src="${e.target.result}" class="preview-image" alt="Preview">
+                        <div>File: ${file.name}</div>
+                    `;
+                };
+                reader.readAsDataURL(file);
+                
+                // Enable process button
+                document.getElementById(type + 'ProcessBtn').disabled = false;
+            }
+        }
+
+        function showLoading(type) {
+            document.getElementById(type + 'Loading').style.display = 'block';
+            document.getElementById(type + 'ProcessBtn').disabled = true;
+        }
+
+        function hideLoading(type) {
+            document.getElementById(type + 'Loading').style.display = 'none';
+            document.getElementById(type + 'ProcessBtn').disabled = false;
+        }
+
+        function showResults(type, products) {
+            const resultsDiv = document.getElementById(type + 'Results');
+            resultsDiv.innerHTML = '';
+            
+            if (Array.isArray(products)) {
+                products.forEach((product, index) => {
+                    const productCard = createProductCard(product, index);
+                    resultsDiv.appendChild(productCard);
+                });
+            } else {
+                const productCard = createProductCard(products, 0);
+                resultsDiv.appendChild(productCard);
+            }
+            
+            resultsDiv.classList.add('show');
+        }
+
+        function createProductCard(product, index) {
+            const card = document.createElement('div');
+            card.className = 'product-card';
+            
+            const fields = [
+                { key: 'Mã Vạch', value: product.barcode || '' },
+                { key: 'Tên', value: product.name || '' },
+                { key: 'Đơn Vị', value: product.unit || '' },
+                { key: 'Thương Hiệu', value: product.brand || '' },
+                { key: 'Số Lượng', value: product.quantity || 1 }
+            ];
+            
+            let fieldsHtml = fields.map(field => `
+                <div class="product-field">
+                    <span class="field-label">${field.key}:</span>
+                    <input type="text" class="field-input" value="${field.value}" 
+                           onchange="updateProductData(${index}, '${field.key.toLowerCase().replace(' ', '_')}', this.value)">
+                </div>
+            `).join('');
+            
+            card.innerHTML = `
+                <h4>Product ${index + 1}</h4>
+                ${fieldsHtml}
+            `;
+            
+            return card;
+        }
+
+        function updateProductData(index, field, value) {
+            // This would update the product data in a real implementation
+            console.log(`Updated product ${index} ${field} to: ${value}`);
+        }
+
+        async function processBarcode() {
+            showLoading('barcode');
+            try {
+                const file = currentFiles.barcode;
+                const payload = await callWebhook('send-barcode', file, 'data');
+                const products = normalizeToProducts(payload);
+                hideLoading('barcode');
+                if (!products.length) {
+                    throw new Error('No product data returned');
+                }
+                showResults('barcode', products[0]);
+            } catch (e) {
+                hideLoading('barcode');
+                alert('Error processing barcode: ' + (e?.message || e));
+            }
+        }
+
+        async function processProduct() {
+            showLoading('product');
+            try {
+                const file = currentFiles.product;
+                const payload = await callWebhook('send-product', file, 'data');
+                const products = normalizeToProducts(payload);
+                hideLoading('product');
+                if (!products.length) {
+                    throw new Error('No product data returned');
+                }
+                showResults('product', products[0]);
+            } catch (e) {
+                hideLoading('product');
+                alert('Error processing product image: ' + (e?.message || e));
+            }
+        }
+
+        async function processReceipt() {
+            showLoading('receipt');
+            try {
+                const file = currentFiles.receipt;
+                const payload = await callWebhook('send-receipt', file, 'data');
+                const products = normalizeToProducts(payload);
+                hideLoading('receipt');
+                if (!products.length) {
+                    throw new Error('No products returned');
+                }
+                showResults('receipt', products);
+            } catch (e) {
+                hideLoading('receipt');
+                alert('Error processing receipt: ' + (e?.message || e));
+            }
+        }
+
+        // Add drag and drop functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const uploadAreas = document.querySelectorAll('.upload-area');
+            // initialize example url
+            document.getElementById('exampleUrl').textContent = getWebhookUrl('send-barcode');
+            
+            uploadAreas.forEach(area => {
+                area.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                    this.classList.add('dragover');
+                });
+                
+                area.addEventListener('dragleave', function(e) {
+                    e.preventDefault();
+                    this.classList.remove('dragover');
+                });
+                
+                area.addEventListener('drop', function(e) {
+                    e.preventDefault();
+                    this.classList.remove('dragover');
+                    
+                    const files = e.dataTransfer.files;
+                    if (files.length > 0) {
+                        const file = files[0];
+                        const type = this.closest('.tab-content').id;
+                        currentFiles[type] = file;
+                        
+                        // Show preview
+                        const preview = document.getElementById(type + 'Preview');
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            preview.innerHTML = `
+                                <img src="${e.target.result}" class="preview-image" alt="Preview">
+                                <div>File: ${file.name}</div>
+                            `;
+                        };
+                        reader.readAsDataURL(file);
+                        
+                        // Enable process button
+                        document.getElementById(type + 'ProcessBtn').disabled = false;
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
